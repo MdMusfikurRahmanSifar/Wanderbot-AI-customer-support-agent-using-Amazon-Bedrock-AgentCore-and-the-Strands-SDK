@@ -1,12 +1,11 @@
-"""
-Customer Support AI Agent — Production-ready for AgentCore Runtime.
-Lazy imports (cold start < 5s), managed KB, correct __main__ entrypoint.
-"""
+"""Customer Support AI Agent — Production-ready for AgentCore Runtime."""
 
-import argparse, asyncio, json, logging, os, uuid
+import json, logging, os, uuid
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 
-logging.basicConfig(level=logging.WARNING)
+from strands.hooks import HookProvider, MessageAddedEvent, AfterInvocationEvent
+
+logging.basicConfig(level=logging.INFO) 
 logger = logging.getLogger("CSAI_Agent")
 app = BedrockAgentCoreApp()
 os.environ["BYPASS_TOOL_CONSENT"] = "true"
@@ -61,10 +60,10 @@ def get_namespaces(memory_id):
         return {}
     ns = {}
     for s in strategies:
-        name = s.get("name")
+        strat_type = s.get("type") or s.get("name", "unknown")
         templates = s.get("namespaceTemplates") or s.get("namespaces") or []
-        if name and templates:
-            ns[name] = templates[0]
+        if strat_type and templates:
+            ns[strat_type] = templates[0]
     return ns
 
 # ── Memory hook ─────────────────────────────────────────────────────────────
@@ -73,27 +72,24 @@ class MemoryHook(HookProvider):
         self.actor_id = actor_id
         self.session_id = session_id
         self.memory_id = memory_id
+        # ADD THIS LOGGING LINE:
+        logger.info(f"[MEMORY HOOK INIT] Actor: {self.actor_id} | Session: {self.session_id}")
         self.namespaces = get_namespaces(memory_id)
-
-    def _last_user_text(self, messages):
-        for m in reversed(messages):
-            if m.get("role") == "user":
-                c = m.get("content")
-                if isinstance(c, str): return c
-                if isinstance(c, list) and c and isinstance(c[0], dict):
-                    return c[0].get("text")
-        return None
 
     def retrieve_customer_context(self, event):
         messages = event.agent.messages
         if not messages: return
         last = messages[-1]
         if last.get("role") != "user": return
+        
+        user_query = None
         c = last.get("content")
         if isinstance(c, str): user_query = c
-        elif isinstance(c, list) and c and isinstance(c[0], dict):
-            user_query = c[0].get("text")
-        else: return
+        elif isinstance(c, list):
+            for block in c:
+                if isinstance(block, dict) and block.get("text"):
+                    user_query = block["text"]
+                    break
         if not user_query: return
 
         memory_texts = []
@@ -105,8 +101,7 @@ class MemoryHook(HookProvider):
                     query=user_query, top_k=5,
                 )
                 if isinstance(resp, dict):
-                    items = (resp.get("memories") or resp.get("memoryRecords")
-                             or resp.get("records") or [])
+                    items = resp.get("memories") or resp.get("memoryRecords") or []
                 elif isinstance(resp, list):
                     items = resp
                 else:
@@ -116,27 +111,21 @@ class MemoryHook(HookProvider):
                     text = None
                     if isinstance(mem, dict):
                         text = mem.get("text") or mem.get("content")
-                        if isinstance(text, dict):
-                            text = text.get("text")
-                    elif isinstance(mem, str):
-                        text = mem
+                        if isinstance(text, dict): text = text.get("text")
                     elif isinstance(mem, list):
                         parts = []
                         for m in mem:
-                            if isinstance(m, dict):
-                                t = m.get("text") or m.get("content")
-                                if isinstance(t, str): parts.append(t)
-                            elif isinstance(m, str):
-                                parts.append(m)
-                            elif isinstance(m, (list, tuple)) and len(m) >= 2:
-                                if isinstance(m[0], str): parts.append(m[0])
+                            if isinstance(m, dict) and m.get("text"): parts.append(m["text"])
+                            elif isinstance(m, str): parts.append(m)
                         text = " ".join(parts) if parts else None
+                    elif isinstance(mem, str):
+                        text = mem
+
                     if text:
                         memory_texts.append(f"[{strategy_name}] {text}")
             except Exception as e:
                 logger.warning(f"Memory retrieval failed for {strategy_name}: {e}")
 
-        logger.warning(f"Memory context items: {len(memory_texts)}")
         if memory_texts:
             ctx = "\n---\n".join(memory_texts)
             new_text = f"Customer Context:\n{ctx}\n\n{user_query}"
@@ -148,17 +137,35 @@ class MemoryHook(HookProvider):
     def save_support_interaction(self, event):
         messages = event.agent.messages
         if len(messages) < 2: return
-        user_query = self._last_user_text(messages)
+        
+        user_query = None
         agent_response = None
+
         for m in reversed(messages):
-            if m.get("role") == "assistant":
-                c = m.get("content")
-                if isinstance(c, str): agent_response = c
-                elif isinstance(c, list) and c and isinstance(c[0], dict):
-                    agent_response = c[0].get("text")
-                if agent_response: break
+            role = m.get("role")
+            c = m.get("content")
+            text = None
+            
+            if isinstance(c, str): text = c
+            elif isinstance(c, list):
+                for block in c:
+                    if isinstance(block, dict) and block.get("text"):
+                        text = block["text"]
+                        break
+            
+            if not text:
+                continue
+
+            if role == "assistant" and agent_response is None:
+                agent_response = text
+            elif role == "user" and user_query is None:
+                user_query = text
+                break
+
         if not (user_query and agent_response): return
         try:
+            # ADD THIS LOGGING LINE:
+            logger.info(f"[MEMORY SAVING] Saving interaction for Session: {self.session_id}")
             _get_memory_client().create_event(
                 memory_id=self.memory_id, actor_id=self.actor_id,
                 session_id=self.session_id,
@@ -168,27 +175,39 @@ class MemoryHook(HookProvider):
             logger.warning(f"Failed to save memory event: {e}")
 
     def register_hooks(self, registry):
-        from strands.hooks import HookProvider
-from strands.hooks import MessageAddedEvent, AfterInvocationEvent
         registry.add_callback(MessageAddedEvent, self.retrieve_customer_context)
         registry.add_callback(AfterInvocationEvent, self.save_support_interaction)
+
+# ── Log tool results by inspecting agent.messages (no event hooks) ──────────
+def _log_tool_results(agent):
+    """Walk agent.messages and log any tool-result content blocks."""
+    try:
+        for msg in agent.messages:
+            role = msg.get("role", "")
+            content = msg.get("content", [])
+            if role not in ("user", "tool"):
+                continue
+            if isinstance(content, list):
+                for block in content:
+                    if not isinstance(block, dict):
+                        continue
+                    if "toolResult" in block or "tool_result" in block:
+                        logger.info("=== GATEWAY TOOL RESULT ===")
+                        logger.info(json.dumps(block, default=str))
+                        logger.info("===========================")
+                    elif "toolUse" in block or "tool_use" in block:
+                        logger.info("=== GATEWAY TOOL CALL ===")
+                        logger.info(json.dumps(block, default=str))
+                        logger.info("=========================")
+    except Exception as e:
+        logger.warning(f"Could not log tool results: {e}")
 
 # ── Tool: Knowledge Base (managed KB) ───────────────────────────────────────
 def _kb_tool():
     from strands import tool
     @tool
     def search_knowledge_base(query: str) -> str:
-        """Search the Amazon product catalog and support knowledge base.
-
-        Use this for product specifications, return policies, warranty details,
-        loyalty tier benefits, and order status definitions.
-
-        Args:
-            query: The question or topic to search for.
-
-        Returns:
-            Relevant text from the knowledge base.
-        """
+        """Search the Amazon product catalog and support knowledge base for product specs, return policies, warranty details, loyalty tier benefits, and order status definitions."""
         if not KB_ID: return "Knowledge Base is not configured."
         try:
             response = _get_bedrock_runtime().retrieve(
@@ -200,7 +219,9 @@ def _kb_tool():
             )
             chunks = [r["content"]["text"] for r in response.get("retrievalResults", [])
                       if r.get("content", {}).get("text")]
-            return "\n---\n".join(chunks) if chunks else "No relevant information found."
+            result = "\n---\n".join(chunks) if chunks else "No relevant information found."
+            logger.info(f"=== KB TOOL RESULT ===\n{result}\n=====================")
+            return result
         except Exception as e:
             return f"Knowledge Base error: {e}"
     return search_knowledge_base
@@ -209,21 +230,8 @@ def _kb_tool():
 def _loyalty_tool():
     from strands import tool
     @tool
-    def calculate_loyalty_discount(loyalty_points: int, tier: str,
-                                   order_total: float,
-                                   product_category: str = "standard") -> str:
-        """Calculate loyalty discount using the AgentCore Code Interpreter.
-
-        Args:
-            loyalty_points: Customer's current points balance.
-            tier: Silver, Gold, or Platinum.
-            order_total: Order total in USD.
-            product_category: standard, device, or fresh.
-
-        Returns:
-            JSON string with points redeemed, tier discount, final total,
-            points earned, and remaining points.
-        """
+    def calculate_loyalty_discount(loyalty_points: int, tier: str, order_total: float, product_category: str = "standard") -> str:
+        """Calculate loyalty discount using the AgentCore Code Interpreter."""
         code = f"""
 import json
 earn = {{"standard":1,"device":2,"fresh":5}}
@@ -246,18 +254,22 @@ print(json.dumps({{"points_redeemed":redeemed,"points_value_usd":round(value,2),
         try:
             from bedrock_agentcore.tools.code_interpreter_client import code_session
             with code_session(REGION) as session:
-                result = session.invoke("executeCode",
-                    {"language": "python", "code": code, "clearContext": True})
-            return json.dumps(result) if isinstance(result, dict) else str(result)
+                result = session.invoke("executeCode", {"language": "python", "code": code, "clearContext": True})
+            output = json.dumps(result) if isinstance(result, dict) else str(result)
+            logger.info(f"=== LOYALTY TOOL RESULT ===\n{output}\n===========================")
+            return output
         except Exception as e:
             logger.warning(f"Code Interpreter unavailable, fallback: {e}")
             rate = {"Silver":0.0,"Gold":0.10,"Platinum":0.15}.get(tier, 0.0)
             discount = order_total * rate
-            return json.dumps({
+            final = round(order_total - discount, 2)
+            fallback = {
                 "fallback": True, "tier": tier, "tier_discount_pct": rate * 100,
-                "tier_discount_usd": round(discount, 2),
-                "final_total": round(order_total - discount, 2),
-            })
+                "tier_discount_usd": round(discount, 2), "final_total": final,
+                "points_redeemed": 0, "remaining_points": loyalty_points + int(final)
+            }
+            logger.info(f"=== LOYALTY FALLBACK RESULT ===\n{json.dumps(fallback)}\n===============================")
+            return json.dumps(fallback)
     return calculate_loyalty_discount
 
 # ── Tool: Browser (AgentCoreBrowser with urllib fallback) ───────────────────
@@ -270,11 +282,7 @@ def _browser_tools():
         from strands import tool
         @tool
         def fetch_page_title(url: str) -> str:
-            """Fetch the HTML <title> of a web page.
-
-            Args:
-                url: Full URL to fetch, e.g. 'https://www.udacity.com'.
-            """
+            """Fetch the HTML <title> of a web page."""
             import urllib.request, re
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -282,8 +290,11 @@ def _browser_tools():
                     html = r.read().decode("utf-8", errors="ignore")
                 m = re.search(r"<title[^>]*>(.*?)</title>", html, re.IGNORECASE | re.DOTALL)
                 if m:
-                    return f"Page title: {m.group(1).strip()}"
-                return "No <title> found"
+                    result = f"Page title: {m.group(1).strip()}"
+                else:
+                    result = "No <title> found"
+                logger.info(f"=== BROWSER TOOL RESULT ===\n{result}\n===========================")
+                return result
             except Exception as e:
                 return f"Browser error: {e}"
         return [fetch_page_title]
@@ -292,25 +303,16 @@ def _browser_tools():
 SYSTEM_PROMPT = """You are a friendly, concise customer support agent for an Amazon store.
 
 TOOL USE RULES (MANDATORY — follow exactly):
-1. When the user mentions an order ID like ORD-001, immediately call the
-   order-tracker gateway tool `get_order` with that order_id. Do NOT ask
-   for a customer ID unless the tool errors.
-2. When asked to return/refund an item, immediately call the refund-processor
-   gateway tool `initiate_refund` with order_id and reason. Do NOT ask for
-   confirmation first.
-3. For product specs, return policies, warranty info, loyalty tier benefits,
-   or order status definitions, call `search_knowledge_base`.
-4. For ANY numeric calculation involving points, discounts, or order totals,
-   ALWAYS call `calculate_loyalty_discount`. NEVER do the math yourself.
+1. When the user mentions an order ID like ORD-001, immediately call the order-tracker gateway tool `get_order` with that order_id.
+2. When asked to return/refund an item, immediately call the refund-processor gateway tool `initiate_refund` with order_id and reason.
+3. For product specs, return policies, warranty info, loyalty tier benefits, or order status definitions, call `search_knowledge_base`.
+4. For ANY numeric calculation involving points, discounts, or order totals, ALWAYS call `calculate_loyalty_discount`.
 5. For live web pages, call the browser tool.
 
-The first line of every user message contains `(Customer ID: XXXX)` — that is
-the customer's ID. Use it where a tool schema requires `customer_id`. Never ask
-the customer for their ID again.
+The first line of every user message contains `(Customer ID: XXXX)` — that is the customer's ID. Use it where a tool schema requires `customer_id`. Never ask the customer for their ID again.
 """
 
 # ── Entrypoint ──────────────────────────────────────────────────────────────
-@app.entrypoint
 @app.entrypoint
 async def invoke(payload, context=None):
     from strands import Agent
@@ -319,43 +321,33 @@ async def invoke(payload, context=None):
 
     user_input = payload.get("prompt") or payload.get("message") or "Hello!"
     actor_id = payload.get("customer_id", "anonymous")
-    session_id = (payload.get("session_id")
-                  or (getattr(context, "session_id", None) if context else None)
-                  or str(uuid.uuid4()))
+    session_id = (payload.get("session_id") or (getattr(context, "session_id", None) if context else None) or str(uuid.uuid4()))
 
     memory_hook = MemoryHook(actor_id, session_id, MEMORY_ID)
     base_tools = [_kb_tool(), _loyalty_tool()] + _browser_tools()
     enriched = f"(Customer ID: {actor_id})\n\n{user_input}"
 
-    # Try WITH gateway tools first (agent lives inside the MCP context)
-    try:
-        with MCPClient(lambda: streamable_http_client(url=GATEWAY_URL)) as client:
-            gateway_tools = client.list_tools_sync()
-            logger.warning(f"Loaded {len(gateway_tools)} gateway tools")
-            tools = base_tools + gateway_tools
+    with MCPClient(lambda: streamable_http_client(url=GATEWAY_URL)) as client:
+        gateway_tools = client.list_tools_sync()
+        logger.info(f"Loaded {len(gateway_tools)} gateway tools")
+        tools = base_tools + gateway_tools
 
-            agent = Agent(model=_get_model(), system_prompt=SYSTEM_PROMPT,
-                          tools=tools, hooks=[memory_hook])
-            result = agent(enriched)
-            try:
-                return result.message["content"][0]["text"]
-            except (AttributeError, KeyError, TypeError, IndexError):
-                return str(result)
-    except Exception as e:
-        logger.warning(f"Gateway flow failed, running tools-only: {e}")
-
-    # Fallback: run without gateway tools (KB + loyalty + browser only)
-    try:
-        agent = Agent(model=_get_model(), system_prompt=SYSTEM_PROMPT,
-                      tools=base_tools, hooks=[memory_hook])
+        agent = Agent(
+            model=_get_model(), 
+            system_prompt=SYSTEM_PROMPT, 
+            tools=tools, 
+            hooks=[memory_hook]
+        )
+        
         result = agent(enriched)
+        
+        _log_tool_results(agent)
+        logger.info(f"RAW_RESULT: {result}")
+        
         try:
             return result.message["content"][0]["text"]
         except (AttributeError, KeyError, TypeError, IndexError):
             return str(result)
-    except Exception as e:
-        logger.exception("Agent invocation failed")
-        return f"I encountered an error: {e}"
-# ── Correct entrypoint for AgentCore Runtime ────────────────────────────────
+
 if __name__ == "__main__":
     app.run()
