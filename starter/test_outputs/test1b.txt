@@ -1,0 +1,21 @@
+╭───────────────────────────────────────────────────────────────────── CustomerSupportAgent ──────────────────────────────────────────────────────────────────────╮
+│ Session: ebf55588-3a2a-49ed-82f4-58888e126028                                                                                                                   │
+│ Request ID: 06811c41-a726-44c1-977f-38f5c2279331                                                                                                                │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-z1xpq7DUhe                                                                   │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --follow        │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --since 1h      │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core                                                │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+I apologize, but I'm unable to track your order at the moment due to a technical issue with our system. This sometimes happens when there's a temporary disruption 
+in our order tracking service.
+
+To get the status of your order ORD-001, I recommend:
+
+1. **Checking Your Email** - Look for a confirmation email from Amazon that includes order tracking information
+2. **Visiting "Your Orders"** - Go to your Amazon account and click on "Your Orders" to see the current status
+3. **Trying Again Later** - The system may recover automatically. You can try checking back in a few minutes
+
+Would you like me to help you with anything else while we wait for the system to recover? For example, I can look up our standard delivery policies or help with 
+other order-related questions.

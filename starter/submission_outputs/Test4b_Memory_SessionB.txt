@@ -1,0 +1,13 @@
+╭──────────────────────────────────────────────── CustomerSupportAgent ─────────────────────────────────────────────────╮
+│ Session: 6951b2af-cfb8-474a-a59b-4dc1cde7e2e3                                                                         │
+│ Request ID: 175e4e0b-1a31-48cb-b2bf-0da1a0e523c4                                                                      │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-z1xpq7DUhe                         │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix  │
+│ "2026/11/29/[runtime-logs" --follow                                                                                   │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix  │
+│ "2026/11/29/[runtime-logs" --since 1h                                                                                 │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core      │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+Yes, Jane. I remember your name and that you prefer concise responses. How can I assist you today?

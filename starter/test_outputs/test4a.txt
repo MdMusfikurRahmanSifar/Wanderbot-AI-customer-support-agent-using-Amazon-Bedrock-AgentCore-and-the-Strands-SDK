@@ -1,0 +1,11 @@
+╭───────────────────────────────────────────────────────────────────── CustomerSupportAgent ──────────────────────────────────────────────────────────────────────╮
+│ Session: 2388428a-89aa-4874-ba1a-a7240c3ee747                                                                                                                   │
+│ Request ID: d6b84769-29fa-4197-b284-4cdeb925bd92                                                                                                                │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-z1xpq7DUhe                                                                   │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --follow        │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --since 1h      │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core                                                │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+Hello Jane! I'm here to help. How can I assist you today?

@@ -1,0 +1,19 @@
+╭──────────────────────────────────────────────── CustomerSupportAgent ─────────────────────────────────────────────────╮
+│ Session: 0b0b160f-7022-4855-8c7f-998ee65fd0b5                                                                         │
+│ Request ID: 88a2549f-b747-4b43-81ca-960c82d3128d                                                                      │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-p0YNZGCGuO                         │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-p0YNZGCGuO-DEFAULT --log-stream-name-prefix  │
+│ "2026/11/28/[runtime-logs" --follow                                                                                   │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-p0YNZGCGuO-DEFAULT --log-stream-name-prefix  │
+│ "2026/11/28/[runtime-logs" --since 1h                                                                                 │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core      │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+I can help you initiate a refund for your Kindle Paperwhite from order ORD-002. To process this, I'll need to:
+
+1. Verify the order details
+2. Initiate the refund with the appropriate reason
+
+Let me start by checking your order details. Could you please share your customer ID with me? This will allow me to look 
+up your order and process the refund properly.

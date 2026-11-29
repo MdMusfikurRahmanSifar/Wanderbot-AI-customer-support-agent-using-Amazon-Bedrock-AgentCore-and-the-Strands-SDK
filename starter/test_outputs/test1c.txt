@@ -1,0 +1,20 @@
+╭───────────────────────────────────────────────────────────────────── CustomerSupportAgent ──────────────────────────────────────────────────────────────────────╮
+│ Session: 3e7e8e02-0c03-450e-a381-4597f74261a9                                                                                                                   │
+│ Request ID: 2a199baf-2c7a-4479-ae89-85961f34277f                                                                                                                │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-z1xpq7DUhe                                                                   │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --follow        │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --since 1h      │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core                                                │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+Your order **ORD-001** is currently **SHIPPED** and on its way to you!
+
+**Details:**
+- **Item:** Wireless Headphones Pro
+- **Total:** $89.99
+- **Carrier:** UPS
+- **Tracking Number:** TRK987654321
+- **Estimated Delivery Date:** December 1, 2026
+
+You can track the package directly with UPS using the tracking number provided. Let us know if you have any questions!

@@ -1,0 +1,18 @@
+╭───────────────────────────────────────────────────────────────────── CustomerSupportAgent ──────────────────────────────────────────────────────────────────────╮
+│ Session: 6951b2af-cfb8-474a-a59b-4dc1cde7e2e3                                                                                                                   │
+│ Request ID: bcd49032-0c8e-43af-b8de-9fd159672bff                                                                                                                │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-z1xpq7DUhe                                                                   │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --follow        │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --since 1h      │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core                                                │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+The **Platinum loyalty tier** offers these exclusive benefits:
+
+- **Free same-day shipping** on eligible orders  
+- **15% discount** on purchases (applies to standard items)  
+- **Priority customer support** – faster response times and dedicated assistance  
+
+You earn Platinum status by accumulating **5,000 or more loyalty points**. Points never expire, and you can redeem them for discounts (100 points = $1 off, with a 
+minimum redemption of 500 points).

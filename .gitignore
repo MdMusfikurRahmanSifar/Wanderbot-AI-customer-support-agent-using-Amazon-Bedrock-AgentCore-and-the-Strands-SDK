@@ -1,0 +1,14 @@
+
+# Ignore local AWS configs and virtual envs
+.bedrock_agentcore.yaml
+.venv/
+__pycache__/
+*.bak
+
+
+# Ignore large binaries and AWS CLI
+awscliv2.zip
+aws/
+starter/.bedrock_agentcore/
+starter/lambda/*.zip
+

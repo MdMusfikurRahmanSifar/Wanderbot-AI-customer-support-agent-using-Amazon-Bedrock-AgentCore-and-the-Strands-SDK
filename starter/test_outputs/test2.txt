@@ -1,0 +1,19 @@
+╭───────────────────────────────────────────────────────────────────── CustomerSupportAgent ──────────────────────────────────────────────────────────────────────╮
+│ Session: 2388428a-89aa-4874-ba1a-a7240c3ee747                                                                                                                   │
+│ Request ID: 8acca59d-a34d-4965-b676-85c140b128cf                                                                                                                │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-z1xpq7DUhe                                                                   │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --follow        │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --since 1h      │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core                                                │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+It seems there was an issue initiating the refund due to a system error. However, I can still assist you with the return process.
+
+To proceed with returning your Kindle Paperwhite from order **ORD-002**, I'll need to verify a few details:
+
+Could you please confirm:
+1. The reason for your return (e.g., defective product, changed mind, etc.)
+2. Whether you'd like a replacement or a refund (if not already specified)
+
+Once I have this information, I'll help you generate a return label and process the refund accordingly.

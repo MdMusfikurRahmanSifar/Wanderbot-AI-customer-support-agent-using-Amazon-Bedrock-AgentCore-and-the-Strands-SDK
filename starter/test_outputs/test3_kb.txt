@@ -1,0 +1,29 @@
+╭──────────────────────────────────────────────── CustomerSupportAgent ─────────────────────────────────────────────────╮
+│ Session: 0b0b160f-7022-4855-8c7f-998ee65fd0b5                                                                         │
+│ Request ID: 14c79f1e-2705-451a-9c2a-7ec0f27fefa1                                                                      │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-p0YNZGCGuO                         │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-p0YNZGCGuO-DEFAULT --log-stream-name-prefix  │
+│ "2026/11/28/[runtime-logs" --follow                                                                                   │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-p0YNZGCGuO-DEFAULT --log-stream-name-prefix  │
+│ "2026/11/28/[runtime-logs" --since 1h                                                                                 │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core      │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+The **Platinum loyalty tier** on Amazon offers several exclusive benefits:
+
+### Platinum Tier Benefits
+- **Free same-day shipping**: Get your orders delivered the same day (where available)
+- **15% discount**: Enjoy a 15% discount on eligible purchases
+- **Priority customer support**: Get faster assistance and dedicated support channels
+
+### Tier Requirements
+- **Earn 5000 or more points** to reach Platinum status
+- Points are earned at different rates depending on purchase type:
+  - Standard items: 1 point per $1 spent
+  - Amazon devices: 2 points per $1 spent  
+  - Amazon Fresh: 5 points per $1 spent
+- Points are valid for 2 years from the date earned
+- 100 points equals $1 discount, with a minimum redemption of 500 points
+
+Would you like more details about how to earn points or redeem your benefits?

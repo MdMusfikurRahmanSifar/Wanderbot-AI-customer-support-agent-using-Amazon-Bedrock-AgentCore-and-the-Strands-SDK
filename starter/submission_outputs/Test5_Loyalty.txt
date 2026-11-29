@@ -1,0 +1,16 @@
+╭──────────────────────────────────────────────── CustomerSupportAgent ─────────────────────────────────────────────────╮
+│ Session: 6951b2af-cfb8-474a-a59b-4dc1cde7e2e3                                                                         │
+│ Request ID: e0620200-8c7c-4a8b-9a18-523ca515d973                                                                      │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-z1xpq7DUhe                         │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix  │
+│ "2026/11/29/[runtime-logs" --follow                                                                                   │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix  │
+│ "2026/11/29/[runtime-logs" --since 1h                                                                                 │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core      │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+As a Gold member, you get a 10% discount on your $150 order. 
+
+**Discount applied:** $15  
+**Final total:** $135

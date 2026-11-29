@@ -1,0 +1,19 @@
+╭───────────────────────────────────────────────────────────────────── CustomerSupportAgent ──────────────────────────────────────────────────────────────────────╮
+│ Session: 6951b2af-cfb8-474a-a59b-4dc1cde7e2e3                                                                                                                   │
+│ Request ID: e860f732-5aee-49dd-a7ae-89cd8c181ba2                                                                                                                │
+│ ARN: arn:aws:bedrock-agentcore:us-east-1:005646170260:runtime/CustomerSupportAgent-z1xpq7DUhe                                                                   │
+│ Logs: aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --follow        │
+│       aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT --log-stream-name-prefix "2026/11/29/[runtime-logs" --since 1h      │
+│ GenAI Dashboard: https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#gen-ai-observability/agent-core                                                │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+Your refund for order **ORD-002** has been approved! 🎉
+
+- **Refund ID:** REF-BQO85H9V
+- **Status:** Approved
+- **Amount:** $0 (full item value)
+- **Credit timeline:** 3-5 business days
+
+A return shipping label has been generated and sent to your email. You can track this refund anytime using the refund ID above. Let us know if you have any 
+questions!
