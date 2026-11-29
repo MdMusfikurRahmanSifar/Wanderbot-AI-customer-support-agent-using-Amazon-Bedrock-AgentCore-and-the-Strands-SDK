@@ -68,7 +68,7 @@ def get_namespaces(memory_id):
     return ns
 
 # ── Memory hook ─────────────────────────────────────────────────────────────
-class MemoryHook:
+class MemoryHook(HookProvider):
     def __init__(self, actor_id, session_id, memory_id):
         self.actor_id = actor_id
         self.session_id = session_id
@@ -168,7 +168,8 @@ class MemoryHook:
             logger.warning(f"Failed to save memory event: {e}")
 
     def register_hooks(self, registry):
-        from strands.hooks import MessageAddedEvent, AfterInvocationEvent
+        from strands.hooks import HookProvider
+from strands.hooks import MessageAddedEvent, AfterInvocationEvent
         registry.add_callback(MessageAddedEvent, self.retrieve_customer_context)
         registry.add_callback(AfterInvocationEvent, self.save_support_interaction)
 
