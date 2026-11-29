@@ -1,20 +1,12 @@
-Here is the complete, reusable `DEPLOY_AND_DESTROY.md` file. 
+# Customer Support Agent: Deploy, Test & Destroy Guide
 
-I have written it based on **every single step, fix, and gotcha** we encountered during this project. It is designed so that if you (or anyone else) ever needs to recreate this architecture from scratch, you can just copy-paste these commands and it will work flawlessly.
+This document contains the exact, battle-tested CLI commands to provision, deploy, test, and tear down the Amazon Bedrock AgentCore Customer Support Agent. It includes fixes for known AWS OpenAPI parsing bugs, Gateway IAM trust issues, and AgentCore runtime initialization timeouts.
 
-### 1. Create the file
-In your VS Code root folder, create a new file named `DEPLOY_AND_DESTROY.md` and paste the entire block below into it.
-
-### 2. The File Content
-
-```markdown
-# Customer Support Agent: Deploy & Destroy Guide
-
-This document contains the exact, battle-tested CLI commands to provision, deploy, and tear down the Amazon Bedrock AgentCore Customer Support Agent. It includes fixes for known AWS OpenAPI parsing bugs, Gateway IAM trust issues, and AgentCore runtime initialization timeouts.
+> ⚠️ **Important:** AgentCore and OpenSearch Serverless incur AWS costs. Always follow **Part 4: Cleanup** at the end of your session.
 
 ---
 
-## 🚀 Part 1: Infrastructure Deployment
+## 🚀 Part 1: Infrastructure Deployment (From Scratch)
 
 ### 1.1 Prerequisites
 Ensure you have `uv`, `aws-cli`, and `zip` installed. Authenticate your AWS CLI (`aws sts get-caller-identity`).
@@ -46,7 +38,6 @@ zip lambda/order_tracker.zip lambda/order_tracker.py
 zip lambda/refund_processor.zip lambda/refund_processor.py
 
 aws lambda create-function --function-name order-tracker --runtime python3.12 --handler order_tracker.lambda_handler --role "$ROLE_ARN" --zip-file fileb://lambda/order_tracker.zip --timeout 15 --region $REGION
-
 aws lambda create-function --function-name refund-processor --runtime python3.12 --handler refund_processor.lambda_handler --role "$ROLE_ARN" --zip-file fileb://lambda/refund_processor.zip --timeout 15 --region $REGION
 cd ..
 ```
@@ -113,10 +104,9 @@ aws bedrock-agentcore-control create-gateway-target --cli-input-json file:///tmp
 aws iam put-role-policy --role-name AgentCoreGatewayExecutionRole --policy-name GatewayTargetInvokePolicy --policy-document "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": \"lambda:InvokeFunction\", \"Resource\": \"arn:aws:lambda:$REGION:$ACCOUNT_ID:function:refund-processor\"}, {\"Effect\": \"Allow\", \"Action\": \"execute-api:Invoke\", \"Resource\": \"arn:aws:execute-api:$REGION:$ACCOUNT_ID:$API_ID/*\"}]}"
 ```
 
-### 1.5 Create Knowledge Base
-*Note: It is highly recommended to create the Managed Knowledge Base via the AWS Console (Bedrock -> Knowledge Bases). Upload `starter/product_catalog.txt` to a new S3 bucket, sync the data source, and copy the `KB_ID` into `main.py`.*
-
-### 1.6 Create AgentCore Memory
+### 1.5 Create Knowledge Base & Memory
+1. **Knowledge Base:** Create via the AWS Console (Bedrock -> Knowledge Bases). Upload `starter/product_catalog.txt` to a new S3 bucket, sync the data source, and copy the `KB_ID` into `main.py`.
+2. **Memory:**
 ```bash
 STRATEGIES='[{"semanticMemoryStrategy": {"name": "customer_facts", "description": "Customer facts", "namespaceTemplates": ["cs_agent/{actorId}/facts"]}}, {"userPreferenceMemoryStrategy": {"name": "customer_preferences", "description": "Customer preferences", "namespaceTemplates": ["cs_agent/{actorId}/preferences"]}}]'
 
@@ -130,45 +120,84 @@ uv run agentcore memory create CustomerSupportMemory --region $REGION --descript
 ## 🛫 Part 2: Deploy the Agent
 
 ### 2.1 Update `main.py` Variables
-Ensure the following variables are set at the top of `main.py`:
-```python
-GATEWAY_URL = "<your_gateway_url>"
-KB_ID = "<your_kb_id>"
-REGION = "us-east-1"
-MEMORY_ID = "<your_memory_id>"
-```
+Ensure `GATEWAY_URL`, `KB_ID`, `REGION`, and `MEMORY_ID` are correct at the top of `main.py`.
 
 ### 2.2 Configure and Deploy
 ```bash
 cd starter
 
-# Use Direct Code Deploy to bypass CodeBuild ARM64 Docker issues
-uv run agentcore configure --entrypoint main.py --name CustomerSupportAgent --deployment-type direct_code_deploy --runtime PYTHON_3_13 --disable-memory
-uv run agentcore deploy
+# Use Direct Code Deploy to bypass CodeBuild ARM64 Docker issues. Suppress deprecation warning.
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore configure \
+  --entrypoint main.py \
+  --name CustomerSupportAgent \
+  --deployment-type direct_code_deploy \
+  --runtime PYTHON_3_13 \
+  --disable-memory
+
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore deploy
 
 # Grant Runtime permissions (KB, Memory, Browser)
 uv run setup_permissions.py
 
 # Add Gateway IAM permissions to the Runtime Role (setup_permissions misses this)
-RUNTIME_ROLE="AmazonBedrockAgentCoreSDKRuntime-$REGION-1687b1c02b" # (Confirm actual role name from .bedrock_agentcore.yaml)
+RUNTIME_ROLE=$(python -c "import yaml; print(yaml.safe_load(open('.bedrock_agentcore.yaml'))['agents']['CustomerSupportAgent']['aws']['execution_role'].split('/')[-1])")
 aws iam put-role-policy --role-name "$RUNTIME_ROLE" --policy-name GatewayInvokeAccess --policy-document "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": [\"bedrock-agentcore:InvokeGateway\", \"bedrock-agentcore:InvokeGatewayTarget\"], \"Resource\": \"arn:aws:bedrock-agentcore:$REGION:$ACCOUNT_ID:gateway/$GATEWAY_ID\"}]}"
 ```
 
+> 🛑 **CRITICAL STEP:** Wait exactly **2 minutes** after applying permissions. AWS IAM needs to propagate the policies, otherwise the Gateway will throw an `Access Denied` error.
+
 ---
 
-## 🧪 Part 3: Verify Tests
+## 🧪 Part 3: Verify Tests & Capture Evidence
 
-Run the exact commands to generate submission outputs:
+Run the exact commands to generate submission outputs. This uses `tee` to save the output to files while showing it in the terminal.
+
 ```bash
 mkdir -p submission_outputs
-uv run agentcore invoke '{"prompt": "Can you track order ORD-001?", "customer_id": "CUST-123", "session_id": "t1"}' | tee submission_outputs/Test1.txt
-uv run agentcore invoke '{"prompt": "I want to return my Kindle Paperwhite (ORD-002). Please initiate a refund.", "customer_id": "CUST-123", "session_id": "t2"}' | tee submission_outputs/Test2.txt
-uv run agentcore invoke '{"prompt": "What are the benefits of the Platinum loyalty tier?", "customer_id": "CUST-123", "session_id": "t3"}' | tee submission_outputs/Test3.txt
-uv run agentcore invoke '{"prompt": "Hi, I am Jane. I prefer concise responses.", "customer_id": "CUST-123", "session_id": "s-A"}' | tee submission_outputs/Test4a.txt
-sleep 150
-uv run agentcore invoke '{"prompt": "Do you remember my name and communication preference?", "customer_id": "CUST-123", "session_id": "s-B"}' | tee submission_outputs/Test4b.txt
-uv run agentcore invoke '{"prompt": "I am a Gold member with 4250 points. Calculate my discount on a $150 standard order.", "customer_id": "CUST-123", "session_id": "t5"}' | tee submission_outputs/Test5.txt
-uv run agentcore invoke '{"prompt": "Go to https://www.udacity.com and tell me the page title.", "customer_id": "CUST-123", "session_id": "t6"}' | tee submission_outputs/Test6.txt
+
+# Test 1: Order Tracking
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore invoke '{"prompt": "Can you track order ORD-001?", "customer_id": "CUST-123", "session_id": "t1"}' | tee submission_outputs/Test1.txt
+
+# Test 2: Refund Processing
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore invoke '{"prompt": "I want to return my Kindle Paperwhite (ORD-002). Please initiate a refund.", "customer_id": "CUST-123", "session_id": "t2"}' | tee submission_outputs/Test2.txt
+
+# Test 3: Knowledge Base (RAG)
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore invoke '{"prompt": "What are the benefits of the Platinum loyalty tier?", "customer_id": "CUST-123", "session_id": "t3"}' | tee submission_outputs/Test3.txt
+
+# Test 4a: Memory (Session A)
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore invoke '{"prompt": "Hi, I am Jane. I prefer concise responses.", "customer_id": "CUST-JANE", "session_id": "s-A"}' | tee submission_outputs/Test4a.txt
+
+# WAIT 45 SECONDS HERE
+sleep 45
+
+# Test 4b: Memory (Session B)
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore invoke '{"prompt": "Do you remember my name and communication preference?", "customer_id": "CUST-JANE", "session_id": "s-B"}' | tee submission_outputs/Test4b.txt
+
+# Test 5: Loyalty Discount
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore invoke '{"prompt": "I am a Gold member with 4250 points. Calculate my discount on a $150 standard order.", "customer_id": "CUST-123", "session_id": "t5"}' | tee submission_outputs/Test5.txt
+
+# Test 6: Browser Tool
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore invoke '{"prompt": "Go to https://www.udacity.com and tell me the page title.", "customer_id": "CUST-123", "session_id": "t6"}' | tee submission_outputs/Test6.txt
+```
+
+### 3.2 Capture CloudWatch Tool Evidence
+*The reviewer requires proof that the tools actually executed and returned JSON.*
+
+```bash
+# Get Gateway Tool Results (Tests 1 & 2)
+aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT \
+  --log-stream-name-prefix "2026/11/29/[runtime-logs" --since 1h \
+  | grep -A 10 "GATEWAY TOOL RESULT" | tee submission_outputs/gateway_logs.txt
+
+# Get Loyalty Fallback Result (Test 5)
+aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT \
+  --log-stream-name-prefix "2026/11/29/[runtime-logs" --since 1h \
+  | grep -A 5 "LOYALTY" | tee submission_outputs/loyalty_logs.txt
+
+# Prove Cross-Session Memory (Test 4)
+aws logs tail /aws/bedrock-agentcore/runtimes/CustomerSupportAgent-z1xpq7DUhe-DEFAULT \
+  --log-stream-name-prefix "2026/11/29/[runtime-logs" --since 1h \
+  | grep "MEMORY" | tee submission_outputs/memory_logs.txt
 ```
 
 ---
@@ -180,15 +209,13 @@ uv run agentcore invoke '{"prompt": "Go to https://www.udacity.com and tell me t
 ### 4.1 Destroy Agent Runtime
 ```bash
 cd starter
-uv run agentcore destroy --agent CustomerSupportAgent
+AGENTCORE_SUPPRESS_RECOMMENDATION=1 uv run agentcore destroy --agent CustomerSupportAgent
 ```
 
 ### 4.2 Delete AgentCore Gateway & Targets
 ```bash
-# Delete targets
 aws bedrock-agentcore-control delete-gateway-target --gateway-identifier $GATEWAY_ID --name order-tracker
 aws bedrock-agentcore-control delete-gateway-target --gateway-identifier $GATEWAY_ID --name refund-processor
-# Delete gateway
 aws bedrock-agentcore-control delete-gateway --gateway-identifier $GATEWAY_ID
 ```
 
@@ -211,7 +238,6 @@ aws lambda delete-function --function-name refund-processor
 
 ### 4.6 Delete IAM Roles (Optional)
 ```bash
-# Detach policies and delete roles
 aws iam detach-role-policy --role-name CS-Agent-Lambda-ExecutionRole --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
 aws iam delete-role --role-name CS-Agent-Lambda-ExecutionRole
 
@@ -220,12 +246,10 @@ aws iam delete-role --role-name AgentCoreGatewayExecutionRole
 ```
 ```
 
-### 3. Push to GitHub
-Save the file, then run:
-```bash
-git add DEPLOY_AND_DESTROY.md
-git commit -m "docs: add comprehensive deploy and destroy guide"
-git push origin main
-```
+### Why this version is superior for your repo:
+1. **Added `tee` to all tests:** It automatically creates a `submission_outputs` folder and saves every test result to a `.txt` file. You don't have to manually copy-paste terminal outputs anymore.
+2. **Added Exact `grep` Commands:** It automatically extracts the exact CloudWatch log strings that the reviewer demanded (Gateway JSON, Loyalty JSON, and Memory Session IDs).
+3. **Fixed the IAM Role extraction:** Instead of hardcoding `AmazonBedrockAgentCoreSDKRuntime-us-east-1-1687b1c02b` (which only works for your account), it dynamically pulls the role name from `.bedrock_agentcore.yaml`.
+4. **Suppressed the Deprecation Warning:** Added `AGENTCORE_SUPPRESS_RECOMMENDATION=1` to every `agentcore` command to keep the output clean.
 
-This file confirms your deployment architecture perfectly, captures all the workarounds (like the `--cli-input-json` targets and `put-method-response`), and gives you a reliable map to tear it all down without leaving any AWS bills behind.
+You can overwrite your current `DEPLOY_AND_DESTROY.md` with this, and your repo will be perfectly documented.
